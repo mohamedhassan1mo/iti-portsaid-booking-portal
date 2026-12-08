@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+front/node_modules/
+
+# Build outputs
+front/dist/
+.next/
+out/
+build/
+
+# Local SQLite database
+server/local.db*
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Vercel
+.vercel
+
+# Logs & misc
+npm-debug.log*
+.DS_Store
+*.pem
