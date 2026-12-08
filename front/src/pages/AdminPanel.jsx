@@ -632,6 +632,26 @@ const AdminPanel = () => {
     { key: "reports", label: "Reports & CSV" },
   ];
 
+  const filteredReservations = allReservations.filter((res) => {
+    if (timeFilter === "all") return true;
+    const dt = new Date(res.startTime);
+    if (Number.isNaN(dt.getTime())) return false;
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (timeFilter === "today") {
+      const endOfToday = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000);
+      return dt >= startOfToday && dt < endOfToday;
+    }
+    if (timeFilter === "week") {
+      const nextWeek = new Date(startOfToday.getTime() + 7 * 24 * 60 * 60 * 1000);
+      return dt >= startOfToday && dt < nextWeek;
+    }
+    if (timeFilter === "month") {
+      return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
+    }
+    return true;
+  });
+
   if (loading) return <div className="p-12 text-center text-gray-500">Loading admin panel...</div>;
 
   return (
@@ -1481,19 +1501,27 @@ const AdminPanel = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredReservations.map((res) => (
-                    <tr key={res.id} className="border-b border-gray-50">
-                      <td className="py-3 font-mono font-bold text-[#961d2c]">{res.referenceCode}</td>
-                      <td className="py-3">
-                        <p className="font-semibold text-gray-800">{res.studentName}</p>
-                        <p className="text-gray-400">{res.entityName}</p>
+                  {filteredReservations.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-6 text-center text-gray-400">
+                        No reservations found for this period.
                       </td>
-                      <td className="py-3 font-medium text-gray-700">{res.roomName}</td>
-                      <td className="py-3">{new Date(res.startTime).toLocaleString()}</td>
-                      <td className="py-3">{res.expectedAttendees}</td>
-                      <td className="py-3 text-center font-bold">{res.status}</td>
                     </tr>
-                  ))}
+                  ) : (
+                    filteredReservations.map((res) => (
+                      <tr key={res.id} className="border-b border-gray-50">
+                        <td className="py-3 font-mono font-bold text-[#961d2c]">{res.referenceCode}</td>
+                        <td className="py-3">
+                          <p className="font-semibold text-gray-800">{res.studentName}</p>
+                          <p className="text-gray-400">{res.entityName}</p>
+                        </td>
+                        <td className="py-3 font-medium text-gray-700">{res.roomName}</td>
+                        <td className="py-3">{new Date(res.startTime).toLocaleString()}</td>
+                        <td className="py-3">{res.expectedAttendees}</td>
+                        <td className="py-3 text-center font-bold">{res.status}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
