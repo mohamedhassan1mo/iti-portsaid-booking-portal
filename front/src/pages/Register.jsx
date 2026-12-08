@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import Input from "../components/Input";
 import Button from "../components/Button";
+import ThemeToggle from "../components/ThemeToggle";
 import itiLogo from "../assets/images/iti-portsaid-logo.png";
 
 const extractErrorMessage = (error, fallback) => {
@@ -94,7 +95,10 @@ const Register = () => {
       </div>
 
       {/* Right Side - Form */}
-      <div className="w-full lg:w-7/12 flex items-center justify-center px-6 py-8 overflow-y-auto">
+      <div className="w-full lg:w-7/12 flex items-center justify-center px-6 py-8 overflow-y-auto relative">
+        <div className="absolute top-5 right-5">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-lg">
           {/* Mobile Logo */}
           <div className="lg:hidden flex items-center gap-3 mb-6">

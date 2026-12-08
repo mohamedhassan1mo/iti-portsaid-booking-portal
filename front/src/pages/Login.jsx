@@ -4,6 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import api from "../services/api";
 import Input from "../components/Input";
 import Button from "../components/Button";
+import ThemeToggle from "../components/ThemeToggle";
 import itiLogo from "../assets/images/iti-portsaid-logo.png";
 
 const extractErrorMessage = (error, fallback) => {
@@ -80,7 +81,10 @@ const Login = () => {
       </div>
 
       {/* Right Side - Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center px-6 py-12">
+      <div className="w-full lg:w-1/2 flex items-center justify-center px-6 py-12 relative">
+        <div className="absolute top-5 right-5">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <div className="lg:hidden flex items-center gap-3 mb-8">

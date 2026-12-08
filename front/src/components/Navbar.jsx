@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { getMyNotifications, markNotificationAsRead, markAllNotificationsAsRead } from "../services/notificationService";
+import ThemeToggle from "./ThemeToggle";
 import itiLogo from "../assets/images/iti-portsaid-logo.png";
 
 
@@ -79,7 +80,9 @@ const Navbar = ({ onMenuClick }) => {
       </div>
 
       {/* Right: User Menu & Notifications */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
+        <ThemeToggle isArabic={user?.role === "security"} />
+
         {/* Notifications */}
         <div className="relative">
           <button
