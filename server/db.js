@@ -605,24 +605,51 @@ async function seedDemoData() {
 }
 
 /**
- * Lazily initialize database schema and default ITI Portsaid data once per runtime instance.
+ * Lazily initialize database schema once per runtime instance, and run initial seeding
+ * strictly one time only (marked by app_settings.initial_seed_completed = 'true') so
+ * production deletions, edits, and data are never overwritten on cold starts or deploys.
  */
 export function ensureDbReady() {
   if (!initPromise) {
     initPromise = (async () => {
       await createSchema();
-      await seedEntitiesAndTypes();
-      await seedRooms();
-      await seedUsersAndAssignments();
-      await query("UPDATE users SET full_name = REPLACE(full_name, 'PortSaid', 'Portsaid') WHERE full_name LIKE '%PortSaid%'");
-      await query("UPDATE entities SET description = REPLACE(description, 'PortSaid', 'Portsaid') WHERE description LIKE '%PortSaid%'");
-      await seedDemoData();
+
+      const seedFlag = await queryOne("SELECT value FROM app_settings WHERE key = 'initial_seed_completed'");
+      if (seedFlag?.value !== "true") {
+        // Protect existing production DBs that already have an Admin account even before this flag existed
+        const existingAdmin = await queryOne("SELECT id FROM users WHERE role = 'Admin' LIMIT 1");
+        if (!existingAdmin) {
+          await seedEntitiesAndTypes();
+          await seedRooms();
+          await seedUsersAndAssignments();
+          await seedDemoData();
+        }
+
+        const nowIso = new Date().toISOString();
+        if (seedFlag) {
+          await query("UPDATE app_settings SET value = $1, updated_at = $2 WHERE key = $3", [
+            "true",
+            nowIso,
+            "initial_seed_completed",
+          ]);
+        } else {
+          await query("INSERT INTO app_settings (key, value, updated_at) VALUES ($1, $2, $3)", [
+            "initial_seed_completed",
+            "true",
+            nowIso,
+          ]);
+        }
+      }
     })().catch((err) => {
       initPromise = null;
       throw err;
     });
   }
   return initPromise;
+}
+
+export function simulateColdStartForTests() {
+  initPromise = null;
 }
 
 export function resetDbForTests() {

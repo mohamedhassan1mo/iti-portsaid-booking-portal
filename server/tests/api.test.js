@@ -12,7 +12,7 @@ delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;
 
 const { default: app } = await import("../app.js");
-const { resetDbForTests, queryOne } = await import("../db.js");
+const { ensureDbReady, resetDbForTests, simulateColdStartForTests, queryOne } = await import("../db.js");
 
 let server;
 let baseUrl;
@@ -242,7 +242,7 @@ describe("ITI Portsaid Room Reservation API — End-to-End Domain Rules", () => 
     assert.equal(roomsAfter.status, 200);
     assert.ok(roomsAfter.data.some((r) => r.id === 109), "New ITI room must be auto-assigned to ITI Instructors");
 
-    await apiRequest("/api/Room/Delete_Room?Id=109", {
+    await apiRequest("/api/Room/Delete_Room?id=109", {
       method: "DELETE",
       token: adminAuth.token,
     });
@@ -694,5 +694,27 @@ describe("ITI Portsaid Room Reservation API — End-to-End Domain Rules", () => 
     });
     assert.equal(extUpload.status, 201);
     assert.equal(extUpload.data.subfolderName, "External Events");
+  });
+
+  it("never re-seeds deleted rooms across simulated serverless cold starts", async () => {
+    const roomsBefore = await apiRequest("/api/Room/Get_All_Rooms", { token: adminAuth.token });
+    assert.equal(roomsBefore.status, 200);
+    assert.ok(roomsBefore.data.length > 0);
+
+    for (const room of roomsBefore.data) {
+      const delRes = await apiRequest(`/api/Room/Delete_Room?id=${room.id}`, {
+        method: "DELETE",
+        token: adminAuth.token,
+      });
+      assert.equal(delRes.status, 200);
+    }
+
+    // Simulate a fresh cold start / redeploy hitting ensureDbReady()
+    simulateColdStartForTests();
+    await ensureDbReady();
+
+    const roomsAfter = await apiRequest("/api/Room/Get_All_Rooms", { token: adminAuth.token });
+    assert.equal(roomsAfter.status, 200);
+    assert.equal(roomsAfter.data.length, 0, "Deleted rooms must stay deleted across cold starts and deploys");
   });
 });
