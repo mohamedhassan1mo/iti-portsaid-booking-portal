@@ -10,6 +10,36 @@ import {
 const ALLOWED_EXTENSIONS = new Set([".pdf", ".xlsx", ".xls", ".csv"]);
 const MAX_FILE_BYTES = 4 * 1024 * 1024; // 4 MB (fits safely inside Vercel 4.5 MB body cap)
 
+export function sanitizeFolderPath(rawPath) {
+  return String(rawPath || "")
+    .split("/")
+    .map((seg) => seg.trim().replace(/[\\:*?"<>|]+/g, "_"))
+    .filter(Boolean)
+    .join("/");
+}
+
+/**
+ * Resolves the organized Google Drive folder path for any user:
+ * - Internal entities (ITI, Creativa, NTI) -> "<EntityName>"
+ * - Student Activities -> "Student Activities/<Activity Name>"
+ * - Other external events -> "External Events"
+ */
+export function resolveUserDriveSubfolder(user) {
+  const internalRoles = new Set(["EntityRep", "Instructor", "Admin"]);
+  const entityName = String(user?.entityName || "").trim();
+  if (internalRoles.has(user?.role) && entityName && entityName.toLowerCase() !== "shared building") {
+    return sanitizeFolderPath(entityName) || "External Events";
+  }
+
+  if (user?.accountType === "StudentActivity") {
+    const rawActivityName = String(user?.organizationName || user?.fullName || "General").trim();
+    const cleanActivityName = sanitizeFolderPath(rawActivityName).replaceAll("/", "_") || "General";
+    return `Student Activities/${cleanActivityName}`;
+  }
+
+  return "External Events";
+}
+
 export function validateAttendeeListFile(fileName, sizeBytes) {
   const safeName = path.basename(String(fileName || "attendee-list")).replace(/[/\\:*?"<>|]+/g, "_");
   const ext = path.extname(safeName).toLowerCase();
@@ -70,7 +100,7 @@ export async function storeAttendeeList({ fileName, mimeType, buffer, uploadedBy
   const validatedName = validateAttendeeListFile(fileName, buffer.length);
   const finalName = buildEventFileName(validatedName, { eventTitle, eventDate });
   const contentType = mimeType || "application/octet-stream";
-  const resolvedSubfolder = String(subfolderName || "").trim() || "External Events";
+  const resolvedSubfolder = sanitizeFolderPath(subfolderName) || "External Events";
 
   if (await isGoogleDriveActive()) {
     const uploaded = await uploadToGoogleDrive({
@@ -175,16 +205,22 @@ export async function migrateDatabaseFilesToDrive({ deleteFromDb = true } = {}) 
 
       let entityName = reservation?.entity_name || "";
       let uploaderRole = "";
-      if (!entityName && file.uploaded_by_id) {
+      let uploaderAccountType = "";
+      let uploaderOrgName = "";
+      let uploaderFullName = "";
+      if (file.uploaded_by_id) {
         const uploader = await queryOne(
-          `SELECT u.role, e.name AS entity_name
+          `SELECT u.role, u.account_type, u.organization_name, u.full_name, e.name AS entity_name
            FROM users u
            LEFT JOIN entities e ON u.entity_id = e.id
            WHERE u.id = $1`,
           [file.uploaded_by_id]
         );
-        entityName = uploader?.entity_name || "";
+        if (!entityName) entityName = uploader?.entity_name || "";
         uploaderRole = uploader?.role || "";
+        uploaderAccountType = uploader?.account_type || "ExternalEvent";
+        uploaderOrgName = uploader?.organization_name || "";
+        uploaderFullName = uploader?.full_name || "";
       }
 
       const cleanEntity = String(entityName || "").trim();
@@ -194,8 +230,14 @@ export async function migrateDatabaseFilesToDrive({ deleteFromDb = true } = {}) 
         cleanEntity.toLowerCase() !== "external" &&
         (!uploaderRole || ["EntityRep", "Instructor", "Admin"].includes(uploaderRole));
       const subfolderName = isInternalEntity
-        ? cleanEntity.replace(/[/\\:*?"<>|]+/g, "_")
-        : "External Events";
+        ? sanitizeFolderPath(cleanEntity)
+        : resolveUserDriveSubfolder({
+            role: uploaderRole || "Requester",
+            entityName: cleanEntity,
+            accountType: uploaderAccountType,
+            organizationName: uploaderOrgName,
+            fullName: uploaderFullName,
+          });
 
       const alreadyDated = /^\d{4}-\d{2}-\d{2}_/.test(file.file_name);
       const finalName =
@@ -219,6 +261,12 @@ export async function migrateDatabaseFilesToDrive({ deleteFromDb = true } = {}) 
          SET attendee_list_url = $1, attendee_list_name = $2, updated_at = $3
          WHERE attendee_list_url = $4`,
         [newUrl, finalName, new Date().toISOString(), legacyUrl]
+      );
+      await query(
+        `UPDATE users
+         SET saved_roster_url = $1, saved_roster_name = $2
+         WHERE saved_roster_url = $3`,
+        [newUrl, finalName, legacyUrl]
       );
 
       if (deleteFromDb) {

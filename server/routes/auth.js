@@ -31,6 +31,7 @@ router.post("/register", async (req, res) => {
     const phoneNumber = String(req.body.phoneNumber || "").trim();
     const positionTitle = String(req.body.positionTitle || "").trim();
     const organizationName = String(req.body.organizationName || "").trim();
+    const accountType = req.body.accountType === "StudentActivity" ? "StudentActivity" : "ExternalEvent";
     const userName = String(req.body.userName || req.body.username || email.split("@")[0] || "").trim();
 
     if (!email || !password || !fullName) {
@@ -65,8 +66,8 @@ router.post("/register", async (req, res) => {
       `INSERT INTO users (
          id, full_name, user_name, email, password_hash, role, phone_number,
          entity_id, requested_entity_id, organization_name, position_title,
-         is_entity_verified, email_confirmed, email_confirm_token, created_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, NULL, $8, $9, $10, $11, $12, $13)`,
+         is_entity_verified, email_confirmed, email_confirm_token, account_type, created_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, NULL, $8, $9, $10, $11, $12, $13, $14)`,
       [
         userId,
         fullName,
@@ -80,6 +81,7 @@ router.post("/register", async (req, res) => {
         false,
         !smtpActive,
         confirmToken,
+        accountType,
         new Date().toISOString(),
       ]
     );
@@ -162,6 +164,82 @@ router.get("/confirm-email", async (req, res) => {
 
 router.get("/me", authenticate, (req, res) => {
   return res.json(req.user);
+});
+
+router.put("/roster", authenticate, async (req, res) => {
+  try {
+    if (req.user.role === "Security") {
+      return res.status(403).json({ error: "Gate Security accounts cannot store a team roster." });
+    }
+
+    if (req.body?.clear === true) {
+      await query("UPDATE users SET saved_roster_url = NULL, saved_roster_name = NULL WHERE id = $1", [req.user.userId]);
+      return res.json({
+        savedRosterUrl: null,
+        savedRosterName: null,
+        hasSavedRoster: false,
+        message: "Saved team roster removed.",
+      });
+    }
+
+    const savedRosterUrl = String(req.body?.savedRosterUrl || "").trim();
+    const savedRosterName = String(req.body?.savedRosterName || "team-roster").trim() || "team-roster";
+    if (!savedRosterUrl) {
+      return res.status(400).json({ error: "savedRosterUrl is required." });
+    }
+
+    await query("UPDATE users SET saved_roster_url = $1, saved_roster_name = $2 WHERE id = $3", [
+      savedRosterUrl,
+      savedRosterName,
+      req.user.userId,
+    ]);
+
+    return res.json({
+      savedRosterUrl,
+      savedRosterName,
+      hasSavedRoster: true,
+      message: "Standing team roster saved successfully.",
+    });
+  } catch (err) {
+    console.error("Update roster error:", err);
+    return res.status(400).json({ error: err.message || "Failed to update team roster." });
+  }
+});
+
+router.put("/account-type", authenticate, async (req, res) => {
+  try {
+    if (req.user.role !== "Requester") {
+      return res.status(403).json({ error: "Only external accounts can switch between Student Activity and Event Organizer." });
+    }
+
+    const accountType = req.body?.accountType === "StudentActivity" ? "StudentActivity" : "ExternalEvent";
+    const organizationName = req.body?.organizationName !== undefined
+      ? String(req.body.organizationName).trim()
+      : req.user.organizationName;
+
+    if (!organizationName) {
+      return res.status(400).json({ error: "Organization / Student Activity name is required." });
+    }
+
+    await query("UPDATE users SET account_type = $1, organization_name = $2 WHERE id = $3", [
+      accountType,
+      organizationName,
+      req.user.userId,
+    ]);
+
+    return res.json({
+      accountType,
+      isStudentActivity: accountType === "StudentActivity",
+      organizationName,
+      message:
+        accountType === "StudentActivity"
+          ? `Account set to Student Activity (${organizationName}). Drive files will organize under Student Activities/${organizationName}/.`
+          : "Account set to External Event Organizer. Drive files will organize under External Events/.",
+    });
+  } catch (err) {
+    console.error("Update account type error:", err);
+    return res.status(400).json({ error: err.message || "Failed to update account category." });
+  }
 });
 
 router.post("/change-password", authenticate, async (req, res) => {

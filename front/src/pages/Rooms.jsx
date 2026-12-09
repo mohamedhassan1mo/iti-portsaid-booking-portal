@@ -7,6 +7,7 @@ import { getApprovedReservationsReport } from "../services/reportService";
 import { getPublicMeta } from "../services/metaService";
 import { uploadAttendeeList, getDownloadUrl } from "../services/fileService";
 import { useAuth } from "../contexts/AuthContext";
+import AttendeeListPicker from "../components/AttendeeListPicker";
 import { Calendar, dateFnsLocalizer } from "react-big-calendar";
 import format from "date-fns/format";
 import parse from "date-fns/parse";
@@ -28,7 +29,7 @@ const WEEKDAYS = [
 ];
 
 const Rooms = () => {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
 
   const [rooms, setRooms] = useState([]);
@@ -56,7 +57,9 @@ const Rooms = () => {
     recurrenceWeeks: "2",
     daysOfWeek: [],
   });
+  const [listMode, setListMode] = useState("later");
   const [attendeeFile, setAttendeeFile] = useState(null);
+  const [saveAsRoster, setSaveAsRoster] = useState(false);
   const [resError, setResError] = useState("");
   const [resSuccess, setResSuccess] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -126,7 +129,10 @@ const Rooms = () => {
       recurrenceWeeks: "2",
       daysOfWeek: [],
     });
+    const requiresList = user?.role === "entityrep" && room?.bookingMode === "ListOnly";
+    setListMode(user?.hasSavedRoster ? "saved" : requiresList ? "upload" : "later");
     setAttendeeFile(null);
+    setSaveAsRoster(false);
     setResError("");
     setResSuccess("");
   };
@@ -176,8 +182,12 @@ const Rooms = () => {
     }
 
     const requiresList = user?.role === "entityrep" && selectedRoom?.bookingMode === "ListOnly";
-    if (requiresList && !attendeeFile) {
-      setResError("An attendee list file (PDF / Excel / CSV) is required for this List-Only room.");
+    if (requiresList && listMode !== "saved" && !attendeeFile) {
+      setResError("An attendee list file (PDF / Excel / CSV) or saved team roster is required for this List-Only room.");
+      return;
+    }
+    if (listMode === "upload" && !attendeeFile) {
+      setResError("Please select an attendee list file or choose another option.");
       return;
     }
 
@@ -185,7 +195,7 @@ const Rooms = () => {
     setSubmitting(true);
     try {
       let uploaded = null;
-      if (attendeeFile) {
+      if (listMode === "upload" && attendeeFile) {
         uploaded = await uploadAttendeeList(attendeeFile, {
           eventTitle: resFormData.purpose.trim(),
           eventDate: resFormData.date,
@@ -200,6 +210,8 @@ const Rooms = () => {
         expectedAttendees: Math.max(Number(resFormData.expectedAttendees || 1), 1),
         purpose: resFormData.purpose.trim(),
         justification: resFormData.justification.trim(),
+        useSavedRoster: listMode === "saved",
+        saveAsDefaultRoster: listMode === "upload" && saveAsRoster && Boolean(uploaded),
         attendeeListUrl: uploaded?.url || null,
         attendeeListName: uploaded?.fileName || null,
         recurrence:
@@ -214,6 +226,9 @@ const Rooms = () => {
       };
 
       const res = await createReservation(payload);
+      if (listMode === "upload" && saveAsRoster && uploaded) {
+        await refreshUser();
+      }
       setResSuccess(res.message || "Booking confirmed!");
       await fetchData();
       setTimeout(() => {
@@ -581,22 +596,16 @@ const Rooms = () => {
             </div>
 
             {/* Attendee List Upload */}
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-gray-700">
-                Attendee List File{" "}
-                {user?.role === "entityrep" && selectedRoom.bookingMode === "ListOnly" ? (
-                  <span className="text-red-600">* (Required)</span>
-                ) : (
-                  <span className="text-gray-400 font-normal">(Optional — PDF / Excel / CSV)</span>
-                )}
-              </label>
-              <input
-                type="file"
-                accept=".pdf,.xlsx,.xls,.csv"
-                onChange={(e) => setAttendeeFile(e.target.files?.[0] || null)}
-                className="text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-semibold file:bg-red-50 file:text-[#961d2c]"
-              />
-            </div>
+            <AttendeeListPicker
+              user={user}
+              mode={listMode}
+              setMode={setListMode}
+              file={attendeeFile}
+              setFile={setAttendeeFile}
+              saveAsRoster={saveAsRoster}
+              setSaveAsRoster={setSaveAsRoster}
+              required={user?.role === "entityrep" && selectedRoom.bookingMode === "ListOnly"}
+            />
 
             <div className="flex gap-3 mt-1">
               <button

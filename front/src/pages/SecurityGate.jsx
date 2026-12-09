@@ -153,11 +153,11 @@ const SecurityGate = () => {
                   </span>
                   {item.hasAttendeeList ? (
                     <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">
-                      تم رفع ملف القوائم
+                      ✓ كشف الحضور جاهز
                     </span>
                   ) : (
                     <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
-                      بدون ملف قوائم
+                      ⚠️ بانتظار رفع كشف الحضور
                     </span>
                   )}
                 </div>

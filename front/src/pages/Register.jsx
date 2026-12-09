@@ -21,6 +21,7 @@ const Register = () => {
     phoneNumber: "",
     organizationName: "",
     positionTitle: "",
+    accountType: "ExternalEvent",
     password: "",
     confirmPassword: "",
   });
@@ -67,6 +68,7 @@ const Register = () => {
         phoneNumber: formData.phoneNumber.trim(),
         organizationName: formData.organizationName.trim(),
         positionTitle: formData.positionTitle.trim(),
+        accountType: formData.accountType,
         password: formData.password,
         userName: formData.email.split("@")[0],
       });
@@ -155,12 +157,44 @@ const Register = () => {
               error={errors.email}
             />
 
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-gray-700">Account Category *</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {[
+                  {
+                    key: "ExternalEvent",
+                    title: "External Event Organizer",
+                    desc: "Conferences, meetups, workshops, external companies",
+                  },
+                  {
+                    key: "StudentActivity",
+                    title: "Student Activity / Club",
+                    desc: "Dedicated folder (Enactus, IEEE, GDG, etc.) + fixed team roster",
+                  },
+                ].map((opt) => (
+                  <button
+                    type="button"
+                    key={opt.key}
+                    onClick={() => setFormData({ ...formData, accountType: opt.key })}
+                    className={`p-3 rounded-xl border text-left transition ${
+                      formData.accountType === opt.key
+                        ? "border-[#961d2c] bg-red-50/70"
+                        : "border-gray-200 hover:border-gray-300 bg-white"
+                    }`}
+                  >
+                    <p className="font-semibold text-xs text-gray-800">{opt.title}</p>
+                    <p className="text-[11px] text-gray-500 mt-0.5">{opt.desc}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Input
-                label="Organization / Event / Team *"
+                label={formData.accountType === "StudentActivity" ? "Student Activity Name *" : "Organization / Event / Team *"}
                 type="text"
                 name="organizationName"
-                placeholder="e.g. Portsaid Developers / IEEE"
+                placeholder={formData.accountType === "StudentActivity" ? "e.g. Enactus Portsaid / IEEE / GDG" : "e.g. Portsaid Developers / Tech Summit"}
                 value={formData.organizationName}
                 onChange={handleChange}
                 error={errors.organizationName}
@@ -169,7 +203,7 @@ const Register = () => {
                 label="Your Role / Responsibility *"
                 type="text"
                 name="positionTitle"
-                placeholder="e.g. Event Organizer, Team Lead"
+                placeholder={formData.accountType === "StudentActivity" ? "e.g. President, HR Head, Team Lead" : "e.g. Event Organizer, Coordinator"}
                 value={formData.positionTitle}
                 onChange={handleChange}
                 error={errors.positionTitle}

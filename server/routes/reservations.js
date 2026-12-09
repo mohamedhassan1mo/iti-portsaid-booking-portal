@@ -132,9 +132,21 @@ router.post("/", async (req, res) => {
     const purpose = String(req.body.purpose || "").trim();
     const justification = req.body.justification ? String(req.body.justification).trim() : "";
     const expectedAttendees = Math.max(Number(req.body.expectedAttendees || 1), 1);
-    const attendeeListUrl = req.body.attendeeListUrl ? String(req.body.attendeeListUrl).trim() : null;
-    const attendeeListName = req.body.attendeeListName ? String(req.body.attendeeListName).trim() : null;
+    const useSavedRoster = Boolean(req.body.useSavedRoster);
+    const saveAsDefaultRoster = Boolean(req.body.saveAsDefaultRoster);
+    let attendeeListUrl = req.body.attendeeListUrl ? String(req.body.attendeeListUrl).trim() : null;
+    let attendeeListName = req.body.attendeeListName ? String(req.body.attendeeListName).trim() : null;
     const bookingKindInput = String(req.body.bookingKind || "Regular");
+
+    if (useSavedRoster && !attendeeListUrl) {
+      if (!user.savedRosterUrl) {
+        return res.status(400).json({
+          error: "No saved team roster found on your account. Please upload a file first.",
+        });
+      }
+      attendeeListUrl = user.savedRosterUrl;
+      attendeeListName = user.savedRosterName || "team-roster";
+    }
 
     if (!purpose) {
       return res.status(400).json({ error: "Purpose / Event title is required." });
@@ -277,6 +289,14 @@ router.post("/", async (req, res) => {
         id: Number(inserted.rows[0].id),
         referenceCode: inserted.rows[0].reference_code,
       });
+    }
+
+    if (saveAsDefaultRoster && attendeeListUrl) {
+      await query("UPDATE users SET saved_roster_url = $1, saved_roster_name = $2 WHERE id = $3", [
+        attendeeListUrl,
+        attendeeListName || "team-roster",
+        user.userId,
+      ]);
     }
 
     const dateLabel = new Date(startIso).toLocaleDateString("en-US", { month: "short", day: "2-digit" });
@@ -517,8 +537,20 @@ router.post("/cancel-admin/:reservationId", authorizeRoles("Admin"), async (req,
 router.put("/:id/attendee-list", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const attendeeListUrl = String(req.body?.attendeeListUrl || "").trim();
-    const attendeeListName = String(req.body?.attendeeListName || "attendee-list").trim();
+    const useSavedRoster = Boolean(req.body?.useSavedRoster);
+    const saveAsDefaultRoster = Boolean(req.body?.saveAsDefaultRoster);
+    let attendeeListUrl = String(req.body?.attendeeListUrl || "").trim();
+    let attendeeListName = String(req.body?.attendeeListName || "attendee-list").trim();
+
+    if (useSavedRoster && !attendeeListUrl) {
+      if (!req.user.savedRosterUrl) {
+        return res.status(400).json({
+          error: "No saved team roster found on your account. Please upload a file first.",
+        });
+      }
+      attendeeListUrl = req.user.savedRosterUrl;
+      attendeeListName = req.user.savedRosterName || "team-roster";
+    }
 
     if (!attendeeListUrl) {
       return res.status(400).json({ error: "attendeeListUrl is required." });
@@ -538,14 +570,25 @@ router.put("/:id/attendee-list", async (req, res) => {
       [attendeeListUrl, attendeeListName, new Date().toISOString(), id]
     );
 
+    if (saveAsDefaultRoster && attendeeListUrl) {
+      await query("UPDATE users SET saved_roster_url = $1, saved_roster_name = $2 WHERE id = $3", [
+        attendeeListUrl,
+        attendeeListName || "team-roster",
+        req.user.userId,
+      ]);
+    }
+
     await notifyRole(
       "Admin",
       "Attendee List Uploaded",
       `${req.user.fullName} uploaded "${attendeeListName}" for booking ${existing.reference_code}.`,
       {
         referenceCode: existing.reference_code,
+        bookingKind: existing.booking_kind,
         requesterName: req.user.fullName,
         organization: existing.organization_name || req.user.entityName || "",
+        dateTime: new Date(existing.start_time).toLocaleString(),
+        attendees: existing.expected_attendees,
       }
     );
     if (existing.status === "Approved") {

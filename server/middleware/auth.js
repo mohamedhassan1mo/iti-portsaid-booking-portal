@@ -22,6 +22,7 @@ export async function hydrateUserProfile(userId) {
     `SELECT u.id, u.full_name, u.user_name, u.email, u.role, u.phone_number,
             u.entity_id, u.requested_entity_id, u.organization_name, u.position_title,
             u.is_entity_verified, u.email_confirmed,
+            u.saved_roster_url, u.saved_roster_name, u.account_type,
             e.name AS entity_name, re.name AS requested_entity_name
      FROM users u
      LEFT JOIN entities e ON u.entity_id = e.id
@@ -53,6 +54,11 @@ export async function hydrateUserProfile(userId) {
     positionTitle: user.position_title || "",
     isEntityVerified: Boolean(user.is_entity_verified),
     isEmailConfirmed: Boolean(user.email_confirmed),
+    savedRosterUrl: user.saved_roster_url || null,
+    savedRosterName: user.saved_roster_name || null,
+    hasSavedRoster: Boolean(user.saved_roster_url),
+    accountType: user.account_type || "ExternalEvent",
+    isStudentActivity: user.account_type === "StudentActivity",
     assignedRoomIds: assignedRoomsRes.rows.map((r) => Number(r.room_id)),
   };
 }

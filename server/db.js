@@ -113,6 +113,9 @@ async function createSchema() {
       is_entity_verified ${boolCol(false)},
       email_confirmed ${boolCol(true)},
       email_confirm_token TEXT,
+      saved_roster_url TEXT,
+      saved_roster_name TEXT,
+      account_type TEXT NOT NULL DEFAULT 'ExternalEvent',
       created_at TEXT NOT NULL
     )`,
     `CREATE TABLE IF NOT EXISTS rooms (
@@ -190,6 +193,25 @@ async function createSchema() {
 
   for (const ddl of statements) {
     await query(ddl);
+  }
+
+  // Idempotent column migrations for existing databases
+  if (isPostgres) {
+    await query("ALTER TABLE users ADD COLUMN IF NOT EXISTS saved_roster_url TEXT");
+    await query("ALTER TABLE users ADD COLUMN IF NOT EXISTS saved_roster_name TEXT");
+    await query("ALTER TABLE users ADD COLUMN IF NOT EXISTS account_type TEXT NOT NULL DEFAULT 'ExternalEvent'");
+  } else {
+    for (const colSql of [
+      "ALTER TABLE users ADD COLUMN saved_roster_url TEXT",
+      "ALTER TABLE users ADD COLUMN saved_roster_name TEXT",
+      "ALTER TABLE users ADD COLUMN account_type TEXT NOT NULL DEFAULT 'ExternalEvent'",
+    ]) {
+      try {
+        await query(colSql);
+      } catch {
+        // Column already exists
+      }
+    }
   }
 }
 

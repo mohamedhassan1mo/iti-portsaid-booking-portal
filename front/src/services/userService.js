@@ -30,3 +30,13 @@ export const changePassword = async (payload) => {
   const response = await api.post("/Auth/change-password", payload);
   return response.data;
 };
+
+export const updateSavedRoster = async (payload) => {
+  const response = await api.put("/Auth/roster", payload);
+  return response.data;
+};
+
+export const updateAccountType = async (payload) => {
+  const response = await api.put("/Auth/account-type", payload);
+  return response.data;
+};

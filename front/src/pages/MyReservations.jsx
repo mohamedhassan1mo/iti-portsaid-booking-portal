@@ -5,6 +5,7 @@ import {
   updateReservationAttendeeList,
 } from "../services/reservationService";
 import { uploadAttendeeList, getDownloadUrl } from "../services/fileService";
+import { useAuth } from "../contexts/AuthContext";
 
 const statusStyles = {
   approved: "bg-green-100 text-green-700",
@@ -14,6 +15,7 @@ const statusStyles = {
 };
 
 const MyReservations = () => {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("all");
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -84,6 +86,19 @@ const MyReservations = () => {
       : reservations.filter((r) => r.status.toLowerCase() === activeTab);
 
   if (loading) return <div className="text-center p-12 text-gray-500">Loading your reservations...</div>;
+
+  const handleUseSavedRoster = async (reservation) => {
+    if (!reservation) return;
+    setUploadingId(reservation.id);
+    try {
+      await updateReservationAttendeeList(reservation.id, { useSavedRoster: true });
+      await fetchReservations();
+    } catch (err) {
+      alert(err.response?.data?.error || err.message || "Failed to attach saved team roster.");
+    } finally {
+      setUploadingId(null);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -160,6 +175,12 @@ const MyReservations = () => {
                   </div>
                 </div>
 
+                {st === "approved" && !res.hasAttendeeList && (
+                  <p className="text-xs bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-xl">
+                    <strong>Action Needed:</strong> Approved! Please upload your final attendee list (or attach your saved team roster) before the event so Gate Security can admit attendees smoothly.
+                  </p>
+                )}
+
                 {res.adminNotes && (
                   <p className="text-xs bg-blue-50 text-blue-800 px-3 py-2 rounded-xl">
                     <strong>Manager Note:</strong> {res.adminNotes}
@@ -187,20 +208,32 @@ const MyReservations = () => {
                     )}
 
                     {(st === "pending" || st === "approved") && (
-                      <label className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer">
-                        {uploadingId === res.id
-                          ? "Uploading..."
-                          : res.hasAttendeeList
-                            ? "Update Attendee List"
-                            : "+ Upload Attendee List"}
-                        <input
-                          type="file"
-                          accept=".pdf,.xlsx,.xls,.csv"
-                          className="hidden"
-                          disabled={uploadingId === res.id}
-                          onChange={(e) => handleAttendeeUpload(res, e.target.files?.[0])}
-                        />
-                      </label>
+                      <>
+                        {user?.hasSavedRoster && !res.hasAttendeeList && (
+                          <button
+                            type="button"
+                            disabled={uploadingId === res.id}
+                            onClick={() => handleUseSavedRoster(res)}
+                            className="text-xs font-semibold text-emerald-700 hover:underline disabled:opacity-50"
+                          >
+                            {uploadingId === res.id ? "Attaching..." : "Use Saved Team Roster"}
+                          </button>
+                        )}
+                        <label className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer">
+                          {uploadingId === res.id
+                            ? "Uploading..."
+                            : res.hasAttendeeList
+                              ? "Update Attendee List"
+                              : "+ Upload Attendee List"}
+                          <input
+                            type="file"
+                            accept=".pdf,.xlsx,.xls,.csv"
+                            className="hidden"
+                            disabled={uploadingId === res.id}
+                            onChange={(e) => handleAttendeeUpload(res, e.target.files?.[0])}
+                          />
+                        </label>
+                      </>
                     )}
                   </div>
 

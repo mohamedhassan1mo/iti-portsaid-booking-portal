@@ -24,12 +24,17 @@ function jsonOut(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function getOrCreateSubfolder(parentFolder, subfolderName) {
-  const cleanName = String(subfolderName || "").trim();
-  if (!cleanName) return parentFolder;
-  const existing = parentFolder.getFoldersByName(cleanName);
-  if (existing.hasNext()) return existing.next();
-  return parentFolder.createFolder(cleanName);
+function getOrCreateSubfolder(parentFolder, subfolderPath) {
+  const parts = String(subfolderPath || "")
+    .split("/")
+    .map(function (p) { return p.trim(); })
+    .filter(Boolean);
+  var current = parentFolder;
+  for (var i = 0; i < parts.length; i++) {
+    var existing = current.getFoldersByName(parts[i]);
+    current = existing.hasNext() ? existing.next() : current.createFolder(parts[i]);
+  }
+  return current;
 }
 
 function doPost(e) {
@@ -1279,7 +1284,7 @@ const AdminPanel = () => {
               <div>
                 <h2 className="text-lg font-bold text-gray-800">Google Drive Attendee List Storage</h2>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Paste your Google Drive folder link below so every uploaded PDF/Excel/CSV attendee list is saved directly into that folder and auto-organized into subfolders per entity (<strong>Creativa/</strong>, <strong>NTI/</strong>, <strong>ITI/</strong>, <strong>External Events/</strong>), while Security downloads it via the portal in one click.
+                  Paste your Google Drive folder link below so every uploaded PDF/Excel/CSV attendee list is saved directly into that folder and auto-organized into subfolders per entity (<strong>Creativa/</strong>, <strong>NTI/</strong>, <strong>ITI/</strong>, <strong>Student Activities/&lt;Activity Name&gt;/</strong>, <strong>External Events/</strong>), while Security downloads it via the portal in one click.
                 </p>
               </div>
               <span

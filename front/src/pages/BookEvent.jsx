@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { getPublicMeta } from "../services/metaService";
 import { createReservation } from "../services/reservationService";
 import { uploadAttendeeList } from "../services/fileService";
+import { useAuth } from "../contexts/AuthContext";
+import AttendeeListPicker from "../components/AttendeeListPicker";
 
 const SPACE_META = {
   Theater: {
@@ -32,6 +34,7 @@ const SPACE_META = {
 };
 
 const BookEvent = () => {
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [roomTypes, setRoomTypes] = useState([]);
   const [selectedSpaces, setSelectedSpaces] = useState(["Theater", "Cafeteria"]);
@@ -43,10 +46,18 @@ const BookEvent = () => {
     purpose: "",
     justification: "",
   });
+  const [listMode, setListMode] = useState(user?.hasSavedRoster ? "saved" : "later");
   const [attendeeFile, setAttendeeFile] = useState(null);
+  const [saveAsRoster, setSaveAsRoster] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(null);
+
+  useEffect(() => {
+    if (user?.hasSavedRoster) {
+      setListMode((prev) => (prev === "later" ? "saved" : prev));
+    }
+  }, [user?.hasSavedRoster]);
 
   useEffect(() => {
     getPublicMeta()
@@ -97,10 +108,15 @@ const BookEvent = () => {
       return;
     }
 
+    if (listMode === "upload" && !attendeeFile) {
+      setError("Please select an attendee list file, or switch to 'Use Saved Team Roster' / 'Upload Later'.");
+      return;
+    }
+
     setSubmitting(true);
     try {
       let uploaded = null;
-      if (attendeeFile) {
+      if (listMode === "upload" && attendeeFile) {
         uploaded = await uploadAttendeeList(attendeeFile, {
           eventTitle: formData.purpose.trim(),
           eventDate: formData.date,
@@ -115,10 +131,15 @@ const BookEvent = () => {
         expectedAttendees: Math.max(Number(formData.expectedAttendees || 1), 1),
         purpose: formData.purpose.trim(),
         justification: formData.justification.trim(),
+        useSavedRoster: listMode === "saved",
+        saveAsDefaultRoster: listMode === "upload" && saveAsRoster && Boolean(uploaded),
         attendeeListUrl: uploaded?.url || null,
         attendeeListName: uploaded?.fileName || null,
       });
 
+      if (listMode === "upload" && saveAsRoster && uploaded) {
+        await refreshUser();
+      }
       setSuccess(result);
     } catch (err) {
       const data = err.response?.data;
@@ -167,6 +188,8 @@ const BookEvent = () => {
                 setSuccess(null);
                 setFormData({ ...formData, purpose: "", justification: "" });
                 setAttendeeFile(null);
+                setSaveAsRoster(false);
+                setListMode(user?.hasSavedRoster ? "saved" : "later");
               }}
               className="px-5 py-2.5 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50"
             >
@@ -370,18 +393,16 @@ const BookEvent = () => {
           </div>
 
           {/* Attendee List */}
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-gray-700">
-              Attendee List <span className="text-gray-400 font-normal">(Optional now — can be uploaded later before the event)</span>
-            </label>
-            <input
-              type="file"
-              accept=".pdf,.xlsx,.xls,.csv"
-              onChange={(e) => setAttendeeFile(e.target.files?.[0] || null)}
-              className="text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-[#961d2c] hover:file:bg-red-100"
-            />
-            <p className="text-xs text-gray-400">Accepted formats: PDF, Excel (.xlsx, .xls), CSV (max 4 MB)</p>
-          </div>
+          <AttendeeListPicker
+            user={user}
+            mode={listMode}
+            setMode={setListMode}
+            file={attendeeFile}
+            setFile={setAttendeeFile}
+            saveAsRoster={saveAsRoster}
+            setSaveAsRoster={setSaveAsRoster}
+            required={false}
+          />
 
           <div className="flex justify-end gap-3 pt-2">
             <button

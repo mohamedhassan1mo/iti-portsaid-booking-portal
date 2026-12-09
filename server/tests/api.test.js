@@ -555,4 +555,144 @@ describe("ITI Portsaid Room Reservation API — End-to-End Domain Rules", () => 
     const driveSecretRow = await queryOne("SELECT value FROM app_settings WHERE key = 'gdrive_secret'");
     assert.ok(driveSecretRow?.value?.startsWith("enc:v1:"), "Drive secret must be encrypted at rest");
   });
+
+  it("supports standing/saved team roster reuse across new bookings and post-approval updates", async () => {
+    const saraAuth = await loginAs("sara.events@portsaid.org", "Password@123");
+
+    // Upload a standing roster file once
+    const rosterUpload = await apiRequest("/api/Files/upload", {
+      method: "POST",
+      token: saraAuth.token,
+      body: {
+        fileName: "enactus-team.csv",
+        mimeType: "text/csv",
+        dataBase64: Buffer.from("Name,ID\nAli,101\nMona,102\n").toString("base64"),
+        eventTitle: "Enactus-Standing-Roster",
+      },
+    });
+    assert.equal(rosterUpload.status, 201);
+
+    // Save it as the user's standing team roster
+    const saveRoster = await apiRequest("/api/Auth/roster", {
+      method: "PUT",
+      token: saraAuth.token,
+      body: {
+        savedRosterUrl: rosterUpload.data.url,
+        savedRosterName: rosterUpload.data.fileName,
+      },
+    });
+    assert.equal(saveRoster.status, 200);
+    assert.equal(saveRoster.data.hasSavedRoster, true);
+
+    // Profile (/api/Auth/me) reflects the saved roster
+    const me = await apiRequest("/api/Auth/me", { token: saraAuth.token });
+    assert.equal(me.status, 200);
+    assert.equal(me.data.hasSavedRoster, true);
+    assert.equal(me.data.savedRosterUrl, rosterUpload.data.url);
+
+    // New booking reusing the saved roster in one click (no re-upload)
+    const slot1 = futureSlot(9, 10, 12);
+    const reuseBooking = await apiRequest("/api/Reservation", {
+      method: "POST",
+      token: saraAuth.token,
+      body: {
+        bookingKind: "Event",
+        requestedSpaceTypes: ["Workspace"],
+        purpose: "Weekly Enactus Meeting",
+        justification: "Regular student activity team meeting",
+        expectedAttendees: 20,
+        useSavedRoster: true,
+        ...slot1,
+      },
+    });
+    assert.equal(reuseBooking.status, 201);
+
+    const mine1 = await apiRequest("/api/Reservation/me", { token: saraAuth.token });
+    assert.equal(mine1.status, 200);
+    const createdReuse = mine1.data.find((r) => r.referenceCode === reuseBooking.data.referenceCode);
+    assert.ok(createdReuse);
+    assert.equal(createdReuse.attendeeListUrl, rosterUpload.data.url);
+    assert.equal(createdReuse.hasAttendeeList, true);
+
+    // Two-stage booking: submit with upload later, then attach saved roster afterward
+    const slot2 = futureSlot(10, 13, 15);
+    const laterBooking = await apiRequest("/api/Reservation", {
+      method: "POST",
+      token: saraAuth.token,
+      body: {
+        bookingKind: "Event",
+        requestedSpaceTypes: ["Theater"],
+        purpose: "Open Tech Forum",
+        justification: "Registration opens after approval",
+        expectedAttendees: 100,
+        ...slot2,
+      },
+    });
+    assert.equal(laterBooking.status, 201);
+
+    const attachLater = await apiRequest(`/api/Reservation/${laterBooking.data.reservationId}/attendee-list`, {
+      method: "PUT",
+      token: saraAuth.token,
+      body: { useSavedRoster: true },
+    });
+    assert.equal(attachLater.status, 200);
+    assert.equal(attachLater.data.attendeeListUrl, rosterUpload.data.url);
+  });
+
+  it("organizes Student Activity uploads into per-activity Drive subfolders separate from External Events", async () => {
+    const reg = await apiRequest("/api/Auth/register", {
+      method: "POST",
+      body: {
+        fullName: "Omar Club Lead",
+        email: "omar.enactus@portsaid.org",
+        phoneNumber: "01055566677",
+        organizationName: "Enactus Portsaid",
+        positionTitle: "President",
+        accountType: "StudentActivity",
+        password: "Password@123",
+      },
+    });
+    assert.equal(reg.status, 200);
+
+    const clubAuth = await loginAs("omar.enactus@portsaid.org", "Password@123");
+    assert.equal(clubAuth.accountType, "StudentActivity");
+    assert.equal(clubAuth.isStudentActivity, true);
+
+    const clubUpload = await apiRequest("/api/Files/upload", {
+      method: "POST",
+      token: clubAuth.token,
+      body: {
+        fileName: "members.csv",
+        mimeType: "text/csv",
+        dataBase64: Buffer.from("Name\nOmar\n").toString("base64"),
+        eventTitle: "Weekly Standup",
+        eventDate: "2026-12-25",
+      },
+    });
+    assert.equal(clubUpload.status, 201);
+    assert.equal(clubUpload.data.subfolderName, "Student Activities/Enactus Portsaid");
+
+    // Switching back to ExternalEvent routes to External Events
+    const switchRes = await apiRequest("/api/Auth/account-type", {
+      method: "PUT",
+      token: clubAuth.token,
+      body: { accountType: "ExternalEvent", organizationName: "Enactus Portsaid" },
+    });
+    assert.equal(switchRes.status, 200);
+    assert.equal(switchRes.data.accountType, "ExternalEvent");
+
+    const extUpload = await apiRequest("/api/Files/upload", {
+      method: "POST",
+      token: clubAuth.token,
+      body: {
+        fileName: "public.csv",
+        mimeType: "text/csv",
+        dataBase64: Buffer.from("Name\nHana\n").toString("base64"),
+        eventTitle: "Public Conference",
+        eventDate: "2026-12-26",
+      },
+    });
+    assert.equal(extUpload.status, 201);
+    assert.equal(extUpload.data.subfolderName, "External Events");
+  });
 });

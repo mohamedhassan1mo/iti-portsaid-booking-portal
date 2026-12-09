@@ -5,6 +5,8 @@ import {
   getDbStoredFilesStats,
   getStoredFile,
   migrateDatabaseFilesToDrive,
+  resolveUserDriveSubfolder,
+  sanitizeFolderPath,
   storeAttendeeList,
 } from "../services/fileService.js";
 import {
@@ -17,18 +19,11 @@ const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "dev-local-iti-room-reservation-secret-key";
 
 function resolveUploadSubfolder(user, requestedSubfolder) {
-  const cleanOverride = String(requestedSubfolder || "")
-    .trim()
-    .replace(/[/\\:*?"<>|]+/g, "_");
+  const cleanOverride = sanitizeFolderPath(requestedSubfolder);
   if (user?.role === "Admin" && cleanOverride) {
     return cleanOverride;
   }
-  const internalRoles = new Set(["EntityRep", "Instructor", "Admin"]);
-  const entityName = String(user?.entityName || "").trim();
-  if (internalRoles.has(user?.role) && entityName && entityName.toLowerCase() !== "shared building") {
-    return entityName.replace(/[/\\:*?"<>|]+/g, "_");
-  }
-  return "External Events";
+  return resolveUserDriveSubfolder(user);
 }
 
 /**
