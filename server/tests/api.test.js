@@ -694,6 +694,36 @@ describe("ITI Portsaid Room Reservation API — End-to-End Domain Rules", () => 
     });
     assert.equal(extUpload.status, 201);
     assert.equal(extUpload.data.subfolderName, "External Events");
+
+    // Admin can assign a custom hex color to any account and reset it back to default
+    const invalidColor = await apiRequest(`/api/Auth/users/${clubAuth.userId}/color`, {
+      method: "PUT",
+      token: adminAuth.token,
+      body: { accentColor: "yellow" },
+    });
+    assert.equal(invalidColor.status, 400);
+
+    const setColor = await apiRequest(`/api/Auth/users/${clubAuth.userId}/color`, {
+      method: "PUT",
+      token: adminAuth.token,
+      body: { accentColor: "#EAB308" },
+    });
+    assert.equal(setColor.status, 200);
+    assert.equal(setColor.data.accentColor, "#eab308");
+
+    const usersList1 = await apiRequest("/api/Auth/users", { token: adminAuth.token });
+    const styledUser = usersList1.data.find((u) => u.id === clubAuth.userId);
+    assert.ok(styledUser);
+    assert.equal(styledUser.accentColor, "#eab308");
+    assert.equal(styledUser.accountType, "ExternalEvent");
+
+    const resetColor = await apiRequest(`/api/Auth/users/${clubAuth.userId}/color`, {
+      method: "PUT",
+      token: adminAuth.token,
+      body: { accentColor: null },
+    });
+    assert.equal(resetColor.status, 200);
+    assert.equal(resetColor.data.accentColor, null);
   });
 
   it("never re-seeds deleted rooms across simulated serverless cold starts", async () => {

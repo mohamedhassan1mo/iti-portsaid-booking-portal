@@ -40,3 +40,8 @@ export const updateAccountType = async (payload) => {
   const response = await api.put("/Auth/account-type", payload);
   return response.data;
 };
+
+export const updateUserColorByAdmin = async (userId, accentColor) => {
+  const response = await api.put(`/Auth/users/${userId}/color`, { accentColor });
+  return response.data;
+};

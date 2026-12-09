@@ -116,6 +116,7 @@ async function createSchema() {
       saved_roster_url TEXT,
       saved_roster_name TEXT,
       account_type TEXT NOT NULL DEFAULT 'ExternalEvent',
+      accent_color TEXT,
       created_at TEXT NOT NULL
     )`,
     `CREATE TABLE IF NOT EXISTS rooms (
@@ -200,11 +201,13 @@ async function createSchema() {
     await query("ALTER TABLE users ADD COLUMN IF NOT EXISTS saved_roster_url TEXT");
     await query("ALTER TABLE users ADD COLUMN IF NOT EXISTS saved_roster_name TEXT");
     await query("ALTER TABLE users ADD COLUMN IF NOT EXISTS account_type TEXT NOT NULL DEFAULT 'ExternalEvent'");
+    await query("ALTER TABLE users ADD COLUMN IF NOT EXISTS accent_color TEXT");
   } else {
     for (const colSql of [
       "ALTER TABLE users ADD COLUMN saved_roster_url TEXT",
       "ALTER TABLE users ADD COLUMN saved_roster_name TEXT",
       "ALTER TABLE users ADD COLUMN account_type TEXT NOT NULL DEFAULT 'ExternalEvent'",
+      "ALTER TABLE users ADD COLUMN accent_color TEXT",
     ]) {
       try {
         await query(colSql);

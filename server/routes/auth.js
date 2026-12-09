@@ -293,7 +293,7 @@ router.get("/users", authenticate, authorizeRoles("Admin"), async (_req, res) =>
       query(
         `SELECT u.id, u.full_name, u.user_name, u.email, u.role, u.phone_number,
                 u.entity_id, u.requested_entity_id, u.organization_name, u.position_title,
-                u.is_entity_verified, u.email_confirmed, u.created_at,
+                u.is_entity_verified, u.email_confirmed, u.account_type, u.accent_color, u.created_at,
                 e.name AS entity_name, re.name AS requested_entity_name
          FROM users u
          LEFT JOIN entities e ON u.entity_id = e.id
@@ -323,6 +323,9 @@ router.get("/users", authenticate, authorizeRoles("Admin"), async (_req, res) =>
       positionTitle: u.position_title || "",
       isEntityVerified: Boolean(u.is_entity_verified),
       isEmailConfirmed: Boolean(u.email_confirmed),
+      accountType: u.account_type || "ExternalEvent",
+      isStudentActivity: u.account_type === "StudentActivity",
+      accentColor: u.accent_color || null,
       assignedRoomIds: roomMap.get(u.id) || [],
       createdAt: u.created_at,
     }));
@@ -565,6 +568,34 @@ router.put("/users/:userId/password", authenticate, authorizeRoles("Admin"), asy
     return res.json({ message: `Password updated for ${user.full_name || user.email}.` });
   } catch (err) {
     console.error("Admin reset user password error:", err);
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.put("/users/:userId/color", authenticate, authorizeRoles("Admin"), async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const user = await queryOne("SELECT id FROM users WHERE id = $1", [userId]);
+    if (!user) return res.status(404).json({ error: "User not found." });
+
+    const raw = req.body?.accentColor === null || req.body?.accentColor === undefined
+      ? ""
+      : String(req.body.accentColor).trim();
+
+    if (!raw) {
+      await query("UPDATE users SET accent_color = NULL WHERE id = $1", [userId]);
+      return res.json({ id: userId, accentColor: null, message: "Account color reset to default." });
+    }
+
+    if (!/^#[0-9a-fA-F]{6}$/.test(raw)) {
+      return res.status(400).json({ error: "accentColor must be a 6-digit hex color (e.g. #eab308)." });
+    }
+
+    const normalized = raw.toLowerCase();
+    await query("UPDATE users SET accent_color = $1 WHERE id = $2", [normalized, userId]);
+    return res.json({ id: userId, accentColor: normalized, message: "Account color updated." });
+  } catch (err) {
+    console.error("Update user color error:", err);
     return res.status(400).json({ error: err.message });
   }
 });

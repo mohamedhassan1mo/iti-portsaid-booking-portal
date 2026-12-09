@@ -1,7 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { getAllRooms, createRoom, updateRoom, deleteRoom, toggleRoomStatus } from "../services/roomService";
-import { getAllUsers, createUserByAdmin, updateUserRole, resetUserPasswordByAdmin, deleteUser } from "../services/userService";
+import {
+  getAllUsers,
+  createUserByAdmin,
+  updateUserRole,
+  resetUserPasswordByAdmin,
+  updateUserColorByAdmin,
+  deleteUser,
+} from "../services/userService";
 import { getRoomUsageReport, downloadCsvReport } from "../services/reportService";
 import { getAllReservations } from "../services/reservationService";
 import { getPublicMeta, createEntity, deleteEntity, createRoomType, deleteRoomType } from "../services/metaService";
@@ -87,13 +94,23 @@ const emptyUserForm = {
   entityId: "",
 };
 
-const getUserTheme = (u) => {
+const getContrastText = (hex) => {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.62 ? "#1e293b" : "#ffffff";
+};
+
+const getBaseThemeMeta = (u) => {
   if (u.role === "Admin") {
     return {
       card: "border border-red-200 border-l-4 border-l-[#961d2c] bg-red-50/40",
       roleBadge: "bg-[#961d2c] text-white",
       tag: "Internal • ITI Manager",
       tagBadge: "bg-red-100 text-[#961d2c]",
+      defaultHex: "#961d2c",
     };
   }
   if (u.role === "Security") {
@@ -102,6 +119,7 @@ const getUserTheme = (u) => {
       roleBadge: "bg-slate-800 text-white",
       tag: "Internal • Gate Security",
       tagBadge: "bg-slate-200 text-slate-800",
+      defaultHex: "#1e293b",
     };
   }
   if (u.role === "Instructor") {
@@ -110,6 +128,7 @@ const getUserTheme = (u) => {
       roleBadge: "bg-indigo-600 text-white",
       tag: "Internal • ITI Instructors",
       tagBadge: "bg-indigo-100 text-indigo-800",
+      defaultHex: "#4f46e5",
     };
   }
   if (u.role === "EntityRep") {
@@ -120,6 +139,7 @@ const getUserTheme = (u) => {
         roleBadge: "bg-purple-600 text-white",
         tag: "Internal • Creativa",
         tagBadge: "bg-purple-100 text-purple-800",
+        defaultHex: "#9333ea",
       };
     }
     if (entityLower.includes("nti")) {
@@ -128,6 +148,7 @@ const getUserTheme = (u) => {
         roleBadge: "bg-teal-600 text-white",
         tag: "Internal • NTI",
         tagBadge: "bg-teal-100 text-teal-800",
+        defaultHex: "#0d9488",
       };
     }
     return {
@@ -135,13 +156,52 @@ const getUserTheme = (u) => {
       roleBadge: "bg-amber-600 text-white",
       tag: `Internal • ${u.entityName || "Resident Entity"}`,
       tagBadge: "bg-amber-100 text-amber-800",
+      defaultHex: "#d97706",
+    };
+  }
+  if (u.accountType === "StudentActivity" || u.isStudentActivity) {
+    return {
+      card: "border border-yellow-300 border-l-4 border-l-yellow-500 bg-yellow-50/70",
+      roleBadge: "bg-yellow-400 text-slate-900",
+      tag: "Student Activity",
+      tagBadge: "bg-yellow-100 text-yellow-900",
+      defaultHex: "#eab308",
     };
   }
   return {
-    card: "border border-gray-200 bg-white",
-    roleBadge: "bg-gray-100 text-gray-700",
-    tag: "External Requester",
+    card: "border border-gray-200 border-l-4 border-l-gray-400 bg-white",
+    roleBadge: "bg-gray-200 text-gray-800",
+    tag: "External Event Organizer",
     tagBadge: "bg-gray-100 text-gray-600",
+    defaultHex: "#64748b",
+  };
+};
+
+const getUserTheme = (u) => {
+  const base = getBaseThemeMeta(u);
+  const customHex = u.accentColor && /^#[0-9a-fA-F]{6}$/.test(u.accentColor) ? u.accentColor : null;
+  if (!customHex) return base;
+
+  const badgeText = getContrastText(customHex);
+  return {
+    ...base,
+    card: "border border-l-4",
+    cardStyle: {
+      backgroundColor: `${customHex}16`,
+      borderColor: `${customHex}55`,
+      borderLeftColor: customHex,
+    },
+    roleBadge: "",
+    roleBadgeStyle: {
+      backgroundColor: customHex,
+      color: badgeText,
+    },
+    tagBadge: "",
+    tagBadgeStyle: {
+      backgroundColor: `${customHex}26`,
+      color: badgeText === "#1e293b" ? "#334155" : customHex,
+    },
+    activeHex: customHex,
   };
 };
 
@@ -176,6 +236,7 @@ const AdminPanel = () => {
   const [passwordUser, setPasswordUser] = useState(null);
   const [newUserPassword, setNewUserPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const colorSaveTimersRef = useRef({});
 
   // Manager Email + Telegram Alert Settings
   const [alertSettings, setAlertSettings] = useState({
@@ -456,6 +517,34 @@ const AdminPanel = () => {
       await fetchData();
     } catch (err) {
       alert(err.response?.data?.error || "Failed to assign rooms.");
+    }
+  };
+
+  const handleUserColorChange = (userId, hexColor) => {
+    setUsers((prev) => prev.map((usr) => (usr.id === userId ? { ...usr, accentColor: hexColor } : usr)));
+    if (colorSaveTimersRef.current[userId]) {
+      clearTimeout(colorSaveTimersRef.current[userId]);
+    }
+    colorSaveTimersRef.current[userId] = setTimeout(async () => {
+      try {
+        await updateUserColorByAdmin(userId, hexColor);
+      } catch (err) {
+        alert(err.response?.data?.error || "Failed to save account color.");
+        fetchData();
+      }
+    }, 250);
+  };
+
+  const handleUserColorReset = async (userId) => {
+    if (colorSaveTimersRef.current[userId]) {
+      clearTimeout(colorSaveTimersRef.current[userId]);
+    }
+    setUsers((prev) => prev.map((usr) => (usr.id === userId ? { ...usr, accentColor: null } : usr)));
+    try {
+      await updateUserColorByAdmin(userId, null);
+    } catch (err) {
+      alert(err.response?.data?.error || "Failed to reset account color.");
+      fetchData();
     }
   };
 
@@ -913,15 +1002,22 @@ const AdminPanel = () => {
           return (
             <div
               key={u.id}
+              style={theme.cardStyle}
               className={`rounded-2xl shadow-sm p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${theme.card}`}
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-bold text-gray-800">{u.name}</h3>
-                  <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${theme.roleBadge}`}>
+                  <span
+                    style={theme.roleBadgeStyle}
+                    className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${theme.roleBadge}`}
+                  >
                     {u.role}
                   </span>
-                  <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${theme.tagBadge}`}>
+                  <span
+                    style={theme.tagBadgeStyle}
+                    className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${theme.tagBadge}`}
+                  >
                     {theme.tag}
                   </span>
                   {u.isEntityVerified && u.entityName && (
@@ -995,6 +1091,29 @@ const AdminPanel = () => {
                   Reset Password
                 </button>
 
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-gray-300 rounded-lg text-xs">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-gray-700 font-medium">
+                    <input
+                      type="color"
+                      aria-label={`Choose color for ${u.name}`}
+                      value={u.accentColor || theme.defaultHex}
+                      onChange={(e) => handleUserColorChange(u.id, e.target.value)}
+                      className="w-5 h-5 p-0 border-0 rounded cursor-pointer bg-transparent"
+                    />
+                    <span>Color</span>
+                  </label>
+                  {u.accentColor && (
+                    <button
+                      type="button"
+                      onClick={() => handleUserColorReset(u.id)}
+                      className="text-[11px] text-gray-500 hover:text-red-600 pl-1 border-l border-gray-200"
+                      title="Reset to default color"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+
                 {!isSoleAdmin && (
                   <button
                     onClick={() => handleDeleteUser(u.id)}
@@ -1029,9 +1148,19 @@ const AdminPanel = () => {
             </div>
 
             <div>
-              <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-3">
-                External Organizers / Requesters ({externalUsers.length})
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide">
+                  External Organizers / Requesters ({externalUsers.length})
+                </h2>
+                <div className="flex flex-wrap gap-1.5 text-[11px] font-medium">
+                  <span className="px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-900 border border-yellow-300">
+                    Student Activity
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">
+                    External Event Organizer
+                  </span>
+                </div>
+              </div>
               {externalUsers.length === 0 ? (
                 <p className="text-xs text-gray-500 bg-white border border-gray-100 rounded-xl p-4">
                   No external requester accounts registered yet.
