@@ -259,6 +259,7 @@ const AdminPanel = () => {
   const [alertTesting, setAlertTesting] = useState(false);
   const [detectingTelegram, setDetectingTelegram] = useState(false);
   const [alertStatus, setAlertStatus] = useState(null);
+  const [showAdvancedSmtp, setShowAdvancedSmtp] = useState(false);
 
   // Google Drive Storage Settings
   const [driveSettings, setDriveSettings] = useState({
@@ -553,14 +554,16 @@ const AdminPanel = () => {
     setAlertSaving(true);
     setAlertStatus(null);
     try {
+      const resolvedHost = (alertSettings.smtpHost || "").trim() || "smtp.gmail.com";
+      const resolvedPort = String(alertSettings.smtpPort || "").trim() || "587";
       const updated = await saveManagerAlertSettings({
         managerEmail: alertSettings.managerEmail,
         telegramBotToken: alertSettings.telegramBotToken,
         telegramChatId: alertSettings.telegramChatId,
         emailEnabled: alertSettings.emailEnabled,
         telegramEnabled: alertSettings.telegramEnabled,
-        smtpHost: alertSettings.smtpHost,
-        smtpPort: alertSettings.smtpPort,
+        smtpHost: resolvedHost,
+        smtpPort: resolvedPort,
         smtpUser: alertSettings.smtpUser,
         smtpPass: alertSettings.smtpPass,
         smtpFrom: alertSettings.smtpFrom,
@@ -1191,7 +1194,7 @@ const AdminPanel = () => {
               </div>
               <div className="flex flex-wrap gap-2 text-xs font-semibold">
                 <span className={`px-2.5 py-1 rounded-full ${alertSettings.smtpConfigured ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
-                  SMTP: {alertSettings.smtpConfigured ? "Configured" : "Not Set (.env)"}
+                  SMTP: {alertSettings.smtpConfigured ? "Configured" : "Not Configured"}
                 </span>
                 <span className={`px-2.5 py-1 rounded-full ${alertSettings.telegramConfigured ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
                   Telegram: {alertSettings.telegramConfigured ? "Connected" : "Needs Token & Chat ID"}
@@ -1220,7 +1223,7 @@ const AdminPanel = () => {
                 />
                 <div>
                   <span className="text-sm font-semibold text-gray-800 block">Email Alerts (Manager Only)</span>
-                  <span className="text-xs text-gray-500">Requires SMTP_HOST / USER / PASS in server env</span>
+                  <span className="text-xs text-gray-500">Delivered via Gmail / SMTP settings below</span>
                 </div>
               </label>
 
@@ -1282,54 +1285,27 @@ const AdminPanel = () => {
               </div>
             </div>
 
-            {/* SMTP / Gmail Server Settings */}
+            {/* Email Sender (Gmail Default + Collapsed Advanced SMTP) */}
             <div className="border-t border-gray-100 pt-4 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-gray-800">Email Server (SMTP / Gmail)</h3>
-                  <p className="text-xs text-gray-500">Used to deliver alerts to the Manager's Email inbox</p>
+                  <h3 className="text-sm font-bold text-gray-800">Email Sender (Gmail / SMTP)</h3>
+                  <p className="text-xs text-gray-500">
+                    Defaults to Gmail (<span className="font-mono">smtp.gmail.com:587</span>) — just enter your sender Gmail &amp; App Password.
+                  </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    setAlertSettings((prev) => ({
-                      ...prev,
-                      smtpHost: "smtp.gmail.com",
-                      smtpPort: "587",
-                    }))
-                  }
+                  onClick={() => setShowAdvancedSmtp((v) => !v)}
                   className="px-3 py-1.5 border border-gray-300 text-gray-700 rounded-lg text-xs font-semibold hover:bg-gray-50"
                 >
-                  Fill Gmail Preset
+                  {showAdvancedSmtp ? "Hide Advanced SMTP" : "Advanced SMTP Settings"}
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-2 flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-700">SMTP Host</label>
-                  <input
-                    type="text"
-                    value={alertSettings.smtpHost}
-                    onChange={(e) => setAlertSettings({ ...alertSettings, smtpHost: e.target.value })}
-                    placeholder="smtp.gmail.com"
-                    className="px-3.5 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#961d2c]"
-                  />
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-700">SMTP Port</label>
-                  <input
-                    type="number"
-                    value={alertSettings.smtpPort}
-                    onChange={(e) => setAlertSettings({ ...alertSettings, smtpPort: e.target.value })}
-                    placeholder="587"
-                    className="px-3.5 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#961d2c]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-700">SMTP Email / User</label>
+                  <label className="text-xs font-semibold text-gray-700">Sender Email (Gmail / SMTP User)</label>
                   <input
                     type="text"
                     value={alertSettings.smtpUser}
@@ -1339,7 +1315,7 @@ const AdminPanel = () => {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-700">SMTP / App Password</label>
+                  <label className="text-xs font-semibold text-gray-700">Gmail App Password / SMTP Password</label>
                   <input
                     type="password"
                     value={alertSettings.smtpPass}
@@ -1348,17 +1324,63 @@ const AdminPanel = () => {
                     className="px-3.5 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#961d2c]"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-gray-700">From Address (Optional)</label>
-                  <input
-                    type="email"
-                    value={alertSettings.smtpFrom}
-                    onChange={(e) => setAlertSettings({ ...alertSettings, smtpFrom: e.target.value })}
-                    placeholder="Same as SMTP Email"
-                    className="px-3.5 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#961d2c]"
-                  />
-                </div>
               </div>
+
+              {showAdvancedSmtp && (
+                <div className="bg-gray-50 border border-gray-200 rounded-xl p-3.5 flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-gray-700">
+                      Custom SMTP Host &amp; Port (only change if not using Gmail)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAlertSettings((prev) => ({
+                          ...prev,
+                          smtpHost: "smtp.gmail.com",
+                          smtpPort: "587",
+                          smtpFrom: "",
+                        }))
+                      }
+                      className="text-xs font-semibold text-[#961d2c] hover:underline"
+                    >
+                      Reset to Gmail (587)
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-semibold text-gray-700">SMTP Host</label>
+                      <input
+                        type="text"
+                        value={alertSettings.smtpHost}
+                        onChange={(e) => setAlertSettings({ ...alertSettings, smtpHost: e.target.value })}
+                        placeholder="smtp.gmail.com"
+                        className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-[#961d2c]"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-semibold text-gray-700">SMTP Port</label>
+                      <input
+                        type="number"
+                        value={alertSettings.smtpPort}
+                        onChange={(e) => setAlertSettings({ ...alertSettings, smtpPort: e.target.value })}
+                        placeholder="587"
+                        className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-[#961d2c]"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-semibold text-gray-700">From Address (Optional)</label>
+                      <input
+                        type="email"
+                        value={alertSettings.smtpFrom}
+                        onChange={(e) => setAlertSettings({ ...alertSettings, smtpFrom: e.target.value })}
+                        placeholder="Same as Sender Email"
+                        className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-[#961d2c]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-3 pt-2">
