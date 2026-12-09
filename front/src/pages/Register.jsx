@@ -160,7 +160,7 @@ const Register = () => {
                 label="Organization / Event / Team *"
                 type="text"
                 name="organizationName"
-                placeholder="e.g. PortSaid Developers / IEEE"
+                placeholder="e.g. Portsaid Developers / IEEE"
                 value={formData.organizationName}
                 onChange={handleChange}
                 error={errors.organizationName}

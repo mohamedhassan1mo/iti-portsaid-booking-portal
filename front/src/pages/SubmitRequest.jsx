@@ -287,7 +287,7 @@ const SubmitRequest = () => {
               name="purpose"
               value={formData.purpose}
               onChange={handleChange}
-              placeholder="e.g. PortSaid AI Career Day / Workshop"
+              placeholder="e.g. Portsaid AI Career Day / Workshop"
               className="px-4 py-2.5 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#961d2c]"
             />
           </div>

@@ -353,7 +353,7 @@ const BookEvent = () => {
               type="text"
               value={formData.purpose}
               onChange={(e) => setFormData({ ...formData, purpose: e.target.value })}
-              placeholder="e.g. PortSaid Tech Summit 2026"
+              placeholder="e.g. Portsaid Tech Summit 2026"
               className="px-4 py-2.5 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#961d2c]"
             />
           </div>

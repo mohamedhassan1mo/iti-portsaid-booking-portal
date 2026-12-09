@@ -417,7 +417,7 @@ async function seedDemoData() {
     positionTitle: "Event Coordinator",
     isEntityVerified: false,
   });
-  await query("UPDATE users SET organization_name = $1 WHERE id = $2", ["PortSaid Tech Community", saraId]);
+  await query("UPDATE users SET organization_name = $1 WHERE id = $2", ["Portsaid Tech Community", saraId]);
 
   const omarId = await seedDefaultUser({
     email: "omar.robotics@psu.edu.eg",
@@ -456,7 +456,7 @@ async function seedDemoData() {
 
   const summitCsv = await createDemoCsv(
     "ai-summit-attendees.csv",
-    "Full Name,Phone,Organization\nSara Mahmoud,01098765432,PortSaid Tech Community\nAhmed Ali,01011223344,PortSaid University\nMona Samir,01222334455,IEEE PortSaid\n",
+    "Full Name,Phone,Organization\nSara Mahmoud,01098765432,Portsaid Tech Community\nAhmed Ali,01011223344,Portsaid University\nMona Samir,01222334455,IEEE Portsaid\n",
     saraId
   );
   const orientationCsv = await createDemoCsv(
@@ -482,15 +482,15 @@ async function seedDemoData() {
        reference_code, booking_kind, room_id, assigned_room_ids, requested_space_types,
        user_id, entity_id, organization_name, start_time, end_time, expected_attendees,
        purpose, justification, status, attendee_list_url, attendee_list_name, created_at
-     ) VALUES ($1, 'Event', NULL, '[]', $2, $3, NULL, 'PortSaid Tech Community', $4, $5, 120, $6, $7, 'Pending', $8, $9, $10)`,
+     ) VALUES ($1, 'Event', NULL, '[]', $2, $3, NULL, 'Portsaid Tech Community', $4, $5, 120, $6, $7, 'Pending', $8, $9, $10)`,
     [
       `ITI-${year}-0001-EV`,
       JSON.stringify(["Theater", "Cafeteria"]),
       saraId,
       tomorrowEvent.start,
       tomorrowEvent.end,
-      "PortSaid AI & Startups Summit 2026",
-      "Hosting 120 students and guest speakers from PortSaid tech communities. Need Main Theater for talks and Cafeteria for networking break.",
+      "Portsaid AI & Startups Summit 2026",
+      "Hosting 120 students and guest speakers from Portsaid tech communities. Need Main Theater for talks and Cafeteria for networking break.",
       summitCsv.url,
       summitCsv.name,
       nowIso,
@@ -531,7 +531,7 @@ async function seedDemoData() {
       instructor?.entity_id || null,
       todayTheater.start,
       todayTheater.end,
-      "ITI PortSaid Intake Orientation Day",
+      "ITI Portsaid Intake Orientation Day",
       admin?.id || null,
       nowIso,
       orientationCsv.url,
@@ -583,7 +583,7 @@ async function seedDemoData() {
 }
 
 /**
- * Lazily initialize database schema and default ITI PortSaid data once per runtime instance.
+ * Lazily initialize database schema and default ITI Portsaid data once per runtime instance.
  */
 export function ensureDbReady() {
   if (!initPromise) {
@@ -592,6 +592,8 @@ export function ensureDbReady() {
       await seedEntitiesAndTypes();
       await seedRooms();
       await seedUsersAndAssignments();
+      await query("UPDATE users SET full_name = REPLACE(full_name, 'PortSaid', 'Portsaid') WHERE full_name LIKE '%PortSaid%'");
+      await query("UPDATE entities SET description = REPLACE(description, 'PortSaid', 'Portsaid') WHERE description LIKE '%PortSaid%'");
       await seedDemoData();
     })().catch((err) => {
       initPromise = null;

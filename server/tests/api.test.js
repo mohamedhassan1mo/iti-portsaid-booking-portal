@@ -56,7 +56,7 @@ async function loginAs(email, password) {
   return res.data;
 }
 
-describe("ITI PortSaid Room Reservation API — End-to-End Domain Rules", () => {
+describe("ITI Portsaid Room Reservation API — End-to-End Domain Rules", () => {
   let adminAuth;
   let securityAuth;
   let instructorAuth;
@@ -105,7 +105,7 @@ describe("ITI PortSaid Room Reservation API — End-to-End Domain Rules", () => 
         email: "ahmed.event@example.com",
         password: "Password@123",
         phoneNumber: "01012345678",
-        organizationName: "PortSaid Tech Community",
+        organizationName: "Portsaid Tech Community",
         positionTitle: "Event Lead",
       },
     });
@@ -130,7 +130,7 @@ describe("ITI PortSaid Room Reservation API — End-to-End Domain Rules", () => 
         requestedSpaceTypes: ["Theater", "Cafeteria"],
         expectedAttendees: 120,
         purpose: "Annual AI Summit",
-        justification: "Hosting 120 students and speakers from PortSaid",
+        justification: "Hosting 120 students and speakers from Portsaid",
         ...slot,
       },
     });
