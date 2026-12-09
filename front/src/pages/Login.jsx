@@ -74,10 +74,7 @@ const Login = () => {
             className="w-full h-full object-contain p-2"
           />
         </div>
-        <h1 className="text-3xl font-bold mb-2 text-center">ITI PortSaid Booking Portal</h1>
-        <p className="text-red-200 text-center max-w-sm">
-          ITI PortSaid Branch — Unified Space, Event & Gate Management
-        </p>
+        <h1 className="text-3xl font-bold text-center">ITI PortSaid Booking Portal</h1>
       </div>
 
       {/* Right Side - Form */}
