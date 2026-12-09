@@ -236,7 +236,7 @@ const MyReservations = () => {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 flex flex-col gap-4 border-t-8 border-[#961d2c]">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-gray-400">ITI PortSaid Branch</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-400">ITI Portsaid Branch</p>
                 <h2 className="text-xl font-bold text-gray-900">Approved Gate Pass</h2>
               </div>
               <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold">

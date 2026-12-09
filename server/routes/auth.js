@@ -89,7 +89,7 @@ router.post("/register", async (req, res) => {
       const confirmLink = `${appUrl}/api/Auth/confirm-email?userId=${encodeURIComponent(userId)}&token=${encodeURIComponent(confirmToken)}`;
       await sendEmail({
         to: email,
-        subject: "Confirm Your ITI PortSaid Booking Portal Account",
+        subject: "Confirm Your ITI Portsaid Booking Portal Account",
         html: `<h1>Welcome ${fullName}!</h1><p>Please confirm your account by <a href="${confirmLink}">clicking here</a>.</p>`,
       });
       return res.json({

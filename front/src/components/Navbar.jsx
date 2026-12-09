@@ -74,7 +74,7 @@ const Navbar = ({ onMenuClick }) => {
             className="w-10 h-10 object-contain rounded-lg"
           />
           <span className="font-bold text-[#961d2c] text-lg hidden sm:block">
-            {user?.role === "security" ? "بوابة حجوزات ITI بورسعيد" : "ITI PortSaid Booking Portal"}
+            {user?.role === "security" ? "بوابة حجوزات ITI بورسعيد" : "ITI Portsaid Booking Portal"}
           </span>
         </div>
       </div>

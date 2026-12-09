@@ -88,9 +88,9 @@ const Register = () => {
         <div className="w-72 h-72 bg-[#f0f1f5] rounded-2xl flex items-center justify-center mb-6 overflow-hidden">
           <img src={itiLogo} alt="ITI Logo" className="w-full h-full object-contain p-2" />
         </div>
-        <h1 className="text-3xl font-bold mb-2 text-center">ITI PortSaid Booking Portal</h1>
+        <h1 className="text-3xl font-bold mb-2 text-center">ITI Portsaid Booking Portal</h1>
         <p className="text-red-200 text-center text-sm max-w-sm">
-          Create a requester account to book events (Theater, Cafeteria, Workspace) or request spaces at ITI PortSaid.
+          Create a requester account to book events (Theater, Cafeteria, Workspace) or request spaces at ITI Portsaid.
         </p>
       </div>
 
@@ -105,7 +105,7 @@ const Register = () => {
             <div className="w-14 h-14 rounded-xl flex items-center justify-center">
               <img src={itiLogo} alt="ITI Logo" className="w-full h-full object-contain p-1" />
             </div>
-            <span className="font-bold text-[#961d2c] text-lg">ITI PortSaid Booking Portal</span>
+            <span className="font-bold text-[#961d2c] text-lg">ITI Portsaid Booking Portal</span>
           </div>
 
           <h2 className="text-3xl font-bold text-[#961d2c] text-center mb-1">Create an account</h2>

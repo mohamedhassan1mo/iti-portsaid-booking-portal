@@ -137,7 +137,7 @@ const BookEvent = () => {
         <span className="text-xs uppercase tracking-wider text-red-200 font-semibold">
           Event Package Builder
         </span>
-        <h1 className="text-2xl font-bold mt-1">Book an Event at ITI PortSaid</h1>
+        <h1 className="text-2xl font-bold mt-1">Book an Event at ITI Portsaid</h1>
         <p className="text-sm text-red-100 mt-1">
           Bundle all spaces you need for your event in one single request (e.g., Theater + Cafeteria + Ground Workspace) with one Gate Pass.
         </p>

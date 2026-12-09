@@ -74,7 +74,7 @@ const Login = () => {
             className="w-full h-full object-contain p-2"
           />
         </div>
-        <h1 className="text-3xl font-bold text-center">ITI PortSaid Booking Portal</h1>
+        <h1 className="text-3xl font-bold text-center">ITI Portsaid Booking Portal</h1>
       </div>
 
       {/* Right Side - Form */}
@@ -88,7 +88,7 @@ const Login = () => {
             <div className="w-16 h-16 rounded-xl flex items-center justify-center">
               <img src={itiLogo} alt="ITI Logo" className="w-full h-full object-contain p-2" />
             </div>
-            <span className="font-bold text-[#961d2c] text-lg">ITI PortSaid Booking Portal</span>
+            <span className="font-bold text-[#961d2c] text-lg">ITI Portsaid Booking Portal</span>
           </div>
 
           <h2 className="text-3xl font-bold text-[#961d2c] flex justify-center mb-2">Welcome back!</h2>

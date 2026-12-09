@@ -49,11 +49,11 @@ router.post("/manager-alert-settings/test", authorizeRoles("Admin"), async (req,
   try {
     const result = await notifyManagerExternal({
       title: "Test Manager Alert",
-      message: "This is a test notification from ITI PortSaid Booking Portal.",
+      message: "This is a test notification from ITI Portsaid Booking Portal.",
       details: {
         referenceCode: "TEST-001",
         bookingKind: "System Check",
-        organization: "ITI PortSaid Branch",
+        organization: "ITI Portsaid Branch",
       },
     });
     return res.json(result);

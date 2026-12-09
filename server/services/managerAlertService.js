@@ -177,7 +177,7 @@ export async function autoDetectAndSaveTelegramChat(optionalBotToken) {
   await sendTelegramMessage({
     botToken: cfg.telegramBotToken,
     chatId: detected.chatId,
-    text: "✅ <b>ITI PortSaid Booking Portal</b>\nTelegram alerts are now connected to the Manager account.",
+    text: "✅ <b>ITI Portsaid Booking Portal</b>\nTelegram alerts are now connected to the Manager account.",
   });
 
   return {
@@ -203,7 +203,7 @@ function buildAlertBodies({ title, message, details = {} }) {
   ].filter(([, val]) => val !== undefined && val !== null && String(val).trim() !== "");
 
   const textLines = [
-    `ITI PortSaid Booking Portal — ${title}`,
+    `ITI Portsaid Booking Portal — ${title}`,
     "",
     message,
     ...(rows.length ? ["", ...rows.map(([k, v]) => `${k}: ${v}`)] : []),
@@ -221,7 +221,7 @@ function buildAlertBodies({ title, message, details = {} }) {
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:600px;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
       <div style="background:#961d2c;color:#fff;padding:16px 20px;">
-        <div style="font-size:12px;opacity:0.85;">ITI PortSaid Booking Portal</div>
+        <div style="font-size:12px;opacity:0.85;">ITI Portsaid Booking Portal</div>
         <h2 style="margin:4px 0 0;font-size:18px;">${escapeHtml(title)}</h2>
       </div>
       <div style="padding:18px 20px;">
@@ -235,7 +235,7 @@ function buildAlertBodies({ title, message, details = {} }) {
   `;
 
   const telegramLines = [
-    `<b>ITI PortSaid Booking Portal</b>`,
+    `<b>ITI Portsaid Booking Portal</b>`,
     `<b>${escapeHtml(title)}</b>`,
     ``,
     escapeHtml(message),
@@ -245,7 +245,7 @@ function buildAlertBodies({ title, message, details = {} }) {
   ];
 
   return {
-    subject: `[ITI PortSaid Booking Portal] ${title}${details.referenceCode ? ` (${details.referenceCode})` : ""}`,
+    subject: `[ITI Portsaid Booking Portal] ${title}${details.referenceCode ? ` (${details.referenceCode})` : ""}`,
     text: textLines.join("\n"),
     html,
     telegramText: telegramLines.join("\n"),

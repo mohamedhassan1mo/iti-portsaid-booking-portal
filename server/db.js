@@ -198,8 +198,8 @@ async function seedEntitiesAndTypes() {
 
   const defaultEntities = [
     { name: "Shared Building", description: "Shared event and common spaces (Theater, Cafeteria, Ground Workspace)", mode: "RequiresApproval" },
-    { name: "ITI", description: "Information Technology Institute — PortSaid Branch", mode: "RequiresApproval" },
-    { name: "Creativa", description: "Creativa Innovation Hub — PortSaid", mode: "ListOnly" },
+    { name: "ITI", description: "Information Technology Institute — Portsaid Branch", mode: "RequiresApproval" },
+    { name: "Creativa", description: "Creativa Innovation Hub — Portsaid", mode: "ListOnly" },
     { name: "NTI", description: "National Telecommunication Institute", mode: "ListOnly" },
   ];
 
@@ -325,7 +325,7 @@ async function seedUsersAndAssignments() {
     email: process.env.ADMIN_EMAIL || "admin@system.com",
     password: process.env.ADMIN_PASSWORD || "Password@123",
     userName: "Admin",
-    fullName: "ITI PortSaid Manager",
+    fullName: "ITI Portsaid Manager",
     role: "Admin",
     phoneNumber: "01000000001",
     entityName: "ITI",
@@ -337,7 +337,7 @@ async function seedUsersAndAssignments() {
     email: process.env.SECURITY_EMAIL || "security@system.com",
     password: process.env.SECURITY_PASSWORD || "Security@123",
     userName: "Security",
-    fullName: "أمن البوابة — ITI PortSaid",
+    fullName: "أمن البوابة — ITI Portsaid",
     role: "Security",
     phoneNumber: "01000000002",
     entityName: "Shared Building",
